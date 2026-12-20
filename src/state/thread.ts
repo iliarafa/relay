@@ -16,6 +16,7 @@ import {
   debateReplyPrompt,
   debateSynthesisPrompt,
   mergePrompt,
+  relayPrompt,
   synthesizePrompt,
 } from '@/lib/prompts'
 
@@ -77,23 +78,27 @@ function mergeContentBlocks(a: ContentBlock[], b: ContentBlock[]): ContentBlock[
   return out
 }
 
-function toProviderMessages(
+export function toProviderMessages(
   msgs: ThreadMessage[],
   targetProvider: ProviderId,
 ): ProviderMessage[] {
-  // Skip a cross-provider assistant turn when the next message is a relay carrying
-  // the same body verbatim — no need to duplicate it in the request.
+  // Skip a cross-provider assistant turn when the next message is a handoff that
+  // already carries the same body verbatim (relay / synthesize / merge) — no
+  // need to duplicate it in the request.
   const skipIdx = new Set<number>()
   for (let i = 0; i < msgs.length - 1; i++) {
     const curr = msgs[i]
     const next = msgs[i + 1]
+    const handoffKind = next.origin?.kind
     if (
       curr.role === 'assistant' &&
       curr.provider &&
       curr.provider !== targetProvider &&
       next.role === 'user' &&
-      next.origin?.kind === 'relay' &&
-      next.origin.from === curr.provider
+      (handoffKind === 'relay' ||
+        handoffKind === 'synthesize' ||
+        handoffKind === 'merge') &&
+      next.origin?.from === curr.provider
     ) {
       skipIdx.add(i)
     }
@@ -344,7 +349,7 @@ export const useThread = create<ThreadState>((set, get) => {
       const userMsg: ThreadMessage = {
         id: newId(),
         role: 'user',
-        content: [{ type: 'text', text: body }],
+        content: [{ type: 'text', text: relayPrompt(source.provider, body) }],
         origin: { kind: 'relay', from: source.provider },
         createdAt: now,
       }

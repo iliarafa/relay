@@ -7,12 +7,14 @@ import {
   debateSynthesisPrompt,
   lengthInstruction,
   mergePrompt,
+  relayPrompt,
   synthesizePrompt,
 } from '@/lib/prompts'
 import {
   firstParagraph,
   firstSentence,
   isDebatePrompt,
+  isHandoffPrompt,
   isDebateTurn,
   lastSpokenBody,
   shouldCollapseDebateTurn,
@@ -63,8 +65,11 @@ has('debate reply has turn rules', debateReplyPrompt('grok'), DEBATE_TURN_RULES)
 has('debate reply names the critic', debateReplyPrompt('grok'), "Grok's critique")
 lacks('synthesis is not capped at 150', debateSynthesisPrompt(), '150 words')
 has('synthesis has soft cap', debateSynthesisPrompt(), '300 words')
+has('relay carries body', relayPrompt('claude', body), body)
+has('relay asks for an independent take', relayPrompt('claude', body), 'do not repeat it verbatim')
 has('synthesize carries body', synthesizePrompt('grok', body), body)
-has('synthesize is capped', synthesizePrompt('grok', body), '200 words')
+has('synthesize aims for 130-160 words', synthesizePrompt('grok', body), '130–160 words')
+has('synthesize stays strictly under 200', synthesizePrompt('grok', body), 'strictly under 200')
 const merged = mergePrompt('grok', 'Grok view.', 'claude', 'Claude view.')
 has('merge quotes the other model', merged, 'Grok said:\n\nGrok view.')
 has('merge quotes own earlier answer', merged, 'you (Claude) said earlier:\n\nClaude view.')
@@ -122,6 +127,24 @@ eq('synthesis reply is not a debate turn', isDebateTurn(thread, 7), false)
 eq('debate prompt detected', isDebatePrompt(thread[2]), true)
 eq('synthesis prompt detected', isDebatePrompt(thread[6]), true)
 eq('plain user message is not a debate prompt', isDebatePrompt(thread[0]), false)
+eq('debate prompt is a handoff prompt', isHandoffPrompt(thread[2]), true)
+eq('synthesis prompt is a handoff prompt', isHandoffPrompt(thread[6]), true)
+eq('plain user message is not a handoff prompt', isHandoffPrompt(thread[0]), false)
+eq(
+  'relay origin is a handoff prompt',
+  isHandoffPrompt(msg({ role: 'user', origin: { kind: 'relay', from: 'claude' } })),
+  true,
+)
+eq(
+  'synthesize origin is a handoff prompt',
+  isHandoffPrompt(msg({ role: 'user', origin: { kind: 'synthesize', from: 'grok' } })),
+  true,
+)
+eq(
+  'merge origin is a handoff prompt',
+  isHandoffPrompt(msg({ role: 'user', origin: { kind: 'merge', from: 'claude' } })),
+  true,
+)
 eq('folds when a later reply has text', shouldCollapseDebateTurn(thread, 3), true)
 eq('streaming placeholder at end never folds', shouldCollapseDebateTurn(thread.slice(0, 6), 5), false)
 eq(

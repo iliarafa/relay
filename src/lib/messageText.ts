@@ -28,6 +28,11 @@ export function isDebatePrompt(m: ThreadMessage): boolean {
   )
 }
 
+/** Any auto-generated handoff user message (relay / synthesize / merge / debate). */
+export function isHandoffPrompt(m: ThreadMessage): boolean {
+  return m.role === 'user' && Boolean(m.origin)
+}
+
 /** Text up to the first blank line. */
 export function firstParagraph(text: string): { preview: string; truncated: boolean } {
   const trimmed = text.trim()

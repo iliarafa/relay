@@ -23,7 +23,7 @@ const DEFAULT_CONCURRENCY = 4
 const DEFAULT_OUT = 'evals/relay/results'
 const MAX_RETRIES = 5
 const EVAL_MAX_TOKENS = 4096
-const JUDGE_MAX_TOKENS = 512
+const JUDGE_MAX_TOKENS = 4096
 
 // USD per million tokens. Estimates for scorecard totals, not invoices.
 const PRICE_PER_MTOK = {
@@ -144,6 +144,9 @@ function mirrorPrompts(rules) {
     SYNTHESIZE_RULES: rules.SYNTHESIZE_RULES,
     MERGE_RULES: rules.MERGE_RULES,
     DEBATE_SYNTHESIS_RULES: rules.DEBATE_SYNTHESIS_RULES,
+    relayPrompt(from, body) {
+      return `Here is what ${providerLabel(from)} just answered. Respond with your own take: add what's missing, fix anything weak, and do not repeat it verbatim while still honoring the user's original constraints.\n\n${body}`
+    },
     synthesizePrompt(from, body) {
       return `Here is what ${providerLabel(from)} said. Critique and synthesize. ${rules.SYNTHESIZE_RULES}\n\n${body}`
     },
@@ -230,6 +233,17 @@ function assertDrift(promptsSource, threadSource, prompts, extractedRules, model
   for (const [built, rule] of checks) {
     if (!built.includes(rule)) problems.push('prompt builder omitted its rule string')
   }
+  if (typeof prompts.relayPrompt !== 'function') {
+    problems.push('relayPrompt missing from src/lib/prompts.ts')
+  } else if (!prompts.relayPrompt('claude', sample).includes(sample)) {
+    problems.push('relayPrompt dropped the source body')
+  }
+  if (!promptsSource.includes('export function relayPrompt')) {
+    problems.push('src/lib/prompts.ts no longer exports relayPrompt')
+  }
+  if (!threadSource.includes('relayPrompt(source.provider, body)')) {
+    problems.push('src/state/thread.ts no longer uses relayPrompt for relay handoffs')
+  }
   if (!prompts.synthesizePrompt('claude', sample).includes(sample)) {
     problems.push('synthesizePrompt dropped the source body')
   }
@@ -273,12 +287,15 @@ function toProviderMessages(msgs, targetProvider) {
   for (let i = 0; i < msgs.length - 1; i++) {
     const curr = msgs[i]
     const next = msgs[i + 1]
+    const handoffKind = next.origin?.kind
     if (
       curr.role === 'assistant' &&
       curr.provider &&
       curr.provider !== targetProvider &&
       next.role === 'user' &&
-      next.origin?.kind === 'relay' &&
+      (handoffKind === 'relay' ||
+        handoffKind === 'synthesize' ||
+        handoffKind === 'merge') &&
       next.origin.from === curr.provider
     ) {
       skipIdx.add(i)
@@ -352,7 +369,9 @@ function buildCaseThread(evalCase, direction, prompts) {
         messages: [
           msg('user', question),
           msg('assistant', seedA, { provider: modelA }),
-          msg('user', seedA, { origin: { kind: 'relay', from: modelA } }),
+          msg('user', prompts.relayPrompt(modelA, seedA), {
+            origin: { kind: 'relay', from: modelA },
+          }),
           msg('assistant', seedB, { provider: responder }),
           msg('user', prompts.mergePrompt(modelA, seedA, responder, seedB), {
             origin: { kind: 'merge', from: modelA },
@@ -410,7 +429,9 @@ function buildCaseThread(evalCase, direction, prompts) {
         messages: [
           msg('user', question),
           msg('assistant', seedA, { provider: modelA }),
-          msg('user', seedA, { origin: { kind: 'relay', from: modelA } }),
+          msg('user', prompts.relayPrompt(modelA, seedA), {
+            origin: { kind: 'relay', from: modelA },
+          }),
         ],
       }
     default:

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { ArrowRightLeft, Check, ChevronDown, ChevronUp, Copy, Sparkles, Swords } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Markdown } from '@/lib/markdown'
-import { firstParagraph, isDebatePrompt, lastSpokenBody, textOf } from '@/lib/messageText'
+import { firstParagraph, isHandoffPrompt, lastSpokenBody, textOf } from '@/lib/messageText'
 import { messageToMarkdown } from '@/lib/threadMarkdown'
 import { modelLabel } from '@/lib/models'
 import type { ProviderId, ThreadMessage } from '@/lib/storage/db'
@@ -41,7 +41,7 @@ export function Message({
 }) {
   const isUser = message.role === 'user'
   const text = textOf(message)
-  const debatePrompt = isUser && isDebatePrompt(message)
+  const handoffPrompt = isHandoffPrompt(message)
   const [showPrompt, setShowPrompt] = useState(false)
   const [userToggle, setUserToggle] = useState<boolean | null>(null)
   const { preview, truncated } = firstParagraph(text)
@@ -74,7 +74,7 @@ export function Message({
 
   const showRelaySynthesize =
     !readOnly && !isUser && !!message.provider && !showCursor && text.length > 0
-  const showCopy = !readOnly && !showCursor && text.length > 0 && (!debatePrompt || showPrompt)
+  const showCopy = !readOnly && !showCursor && text.length > 0 && (!handoffPrompt || showPrompt)
   const showActionRow = showCopy
 
   const otherProvider: ProviderId | null = message.provider
@@ -126,7 +126,7 @@ export function Message({
         {isUser && message.origin && (
           <span className="label px-0.5 inline-flex items-center gap-3">
             {originCaption(message.origin)}
-            {debatePrompt && (
+            {handoffPrompt && (
               <button
                 type="button"
                 onClick={() => setShowPrompt((v) => !v)}
@@ -146,7 +146,7 @@ export function Message({
             />
           </div>
         )}
-        {(!debatePrompt || showPrompt) &&
+        {(!handoffPrompt || showPrompt) &&
           (text || images.length > 0 || !message.thinking || !showCursor) && (
             <div
               className={cn(
