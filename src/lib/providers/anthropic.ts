@@ -1,5 +1,5 @@
 import { parseSSEStream } from '@/lib/sse'
-import { isFableModel } from '@/lib/models'
+import { isFableModel, isOpus55Model } from '@/lib/models'
 import {
   ANTHROPIC_MAX_TOKENS,
   ProviderError,
@@ -48,11 +48,15 @@ export function buildAnthropicRequest(req: StreamRequest): AnthropicRequestBody 
     body.system = req.systemPrompt
   }
   // Fable always thinks adaptively — thinking: disabled (and budget thinking)
-  // return 400. Opus still accepts adaptive / disabled.
+  // return 400. Opus 5.5 likewise rejects thinking: disabled. Older Opus still
+  // accepts adaptive / disabled. When thinking is off for Fable or Opus 5.5,
+  // omit the field instead of sending { type: 'disabled' }.
   if (!isFableModel(req.model)) {
-    body.thinking = req.thinkingEnabled
-      ? { type: 'adaptive', display: 'summarized' }
-      : { type: 'disabled' }
+    if (req.thinkingEnabled) {
+      body.thinking = { type: 'adaptive', display: 'summarized' }
+    } else if (!isOpus55Model(req.model)) {
+      body.thinking = { type: 'disabled' }
+    }
   }
   if (req.webSearchEnabled) {
     body.tools = [{ type: 'web_search_20260209', name: 'web_search' }]

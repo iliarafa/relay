@@ -135,7 +135,7 @@ async function run() {
   {
     const onBody = buildAnthropicRequest({
       apiKey: 'k',
-      model: 'claude-opus-5',
+      model: 'claude-opus-5-5',
       messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
       thinkingEnabled: true,
     })
@@ -147,15 +147,25 @@ async function run() {
 
     const offBody = buildAnthropicRequest({
       apiKey: 'k',
+      model: 'claude-opus-5-5',
+      messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
+      thinkingEnabled: false,
+    })
+    eq('opus 5.5 request: thinking omitted when off', offBody.thinking, undefined)
+
+    const legacyOffBody = buildAnthropicRequest({
+      apiKey: 'k',
       model: 'claude-opus-5',
       messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
       thinkingEnabled: false,
     })
-    eq('anthropic request: thinking disabled', offBody.thinking, { type: 'disabled' })
+    eq('legacy opus request: thinking disabled', legacyOffBody.thinking, {
+      type: 'disabled',
+    })
 
     const searchBody = buildAnthropicRequest({
       apiKey: 'k',
-      model: 'claude-opus-5',
+      model: 'claude-opus-5-5',
       messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
       webSearchEnabled: true,
     })
@@ -165,7 +175,7 @@ async function run() {
 
     const fableOn = buildAnthropicRequest({
       apiKey: 'k',
-      model: 'claude-fable-5',
+      model: 'claude-fable-5-2',
       messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
       thinkingEnabled: true,
     })
@@ -173,7 +183,7 @@ async function run() {
 
     const fableOff = buildAnthropicRequest({
       apiKey: 'k',
-      model: 'claude-fable-5',
+      model: 'claude-fable-5-2',
       messages: [{ role: 'user', content: [{ type: 'text', text: 'hi' }] }],
       thinkingEnabled: false,
     })
