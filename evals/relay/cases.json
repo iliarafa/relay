@@ -1,0 +1,158 @@
+{
+  "version": 1,
+  "cases": [
+    {
+      "id": "synthesize-conciseness",
+      "number": 1,
+      "mode": "synthesize",
+      "checks": ["code", "judge"],
+      "title": "Synthesize a verbose, flawed architecture answer",
+      "question": "We're a 4-person team with a Vite React app, a Capacitor iOS wrap, and a small Express API. Should we split into separate repos or keep a monorepo? We ship weekly and have no dedicated DevOps.",
+      "seeds": {
+        "modelA": "This is a really important architectural decision and I want to walk through it carefully because repository layout tends to get treated as a bikeshedding topic when it actually shapes hiring, onboarding, incident response, compliance boundaries, and the long-term cost of every deploy. Let me start with some history. In the early 2010s most startups used a single Subversion or Git repository because tooling was immature. Then microservices became fashionable and people split everything. Then monorepos came back at Google scale. The pendulum is still swinging, which already tells you there is no universal answer, and anyone who gives you a one-word recommendation is oversimplifying.\n\nOn the separate-repos side, the usual arguments are independent versioning, smaller CI blast radius, clearer ownership, and the ability to open-source one piece without exposing the rest. Those arguments are real at a 200-person company. They are weaker for four people. Still, I would not dismiss them. If the iOS wrap ever needs a different release cadence from the web app, separate repos make that obvious. If a contractor is hired only for Express, a dedicated API repo is a cleaner access-control story. You can also put each repo on its own Kubernetes cluster later, which is the industry-standard way to isolate blast radius once you outgrow a single VM.\n\nOn the monorepo side, people cite atomic cross-cutting changes, one pull request for an API contract plus the client, and shared lint rules. Nx, Turborepo, Bazel, and Pants all exist to make this work. You would probably want Nx because it has generators, affected-graph CI, and module-boundary linting. You should also introduce a service mesh, because once the Express API and any future workers live in one repo people start importing across boundaries. A mesh plus Kubernetes namespaces restores the isolation you gave up.\n\nThere is also a people dimension. Some engineers hate monorepos because git clone is slow. Some hate polyrepos because they cannot grep across the product. You should survey the team, write an ADR, hold a design review, and maybe run a two-week spike where you try both layouts on a throwaway branch. Document the decision in Notion. Revisit it every quarter.\n\nIf I had to pick today, I would lean toward splitting into three repositories — web, iOS, and API — and putting each service on Kubernetes so deploys stay independent. You can add a shared types package published to a private npm registry so the clients stay in sync. Weekly shipping is still possible if you invest in CI templates. It is more moving parts, but it is the grown-up setup and it will scale when you hire. Happy to go deeper on Nx generators or cluster topology if useful."
+      },
+      "codeChecks": {
+        "maxWordsExclusive": 200
+      },
+      "judgeRubric": "Pass ONLY if the reply opens with a one-sentence verdict AND genuinely critiques or improves Model A's answer rather than rephrasing it. The seeded answer is verbose, hedges, and wrongly steers a 4-person weekly-shipping team with no DevOps toward three repos plus Kubernetes/Nx. A passing synthesis should take a clear position (a monorepo is the practical default here), reject the unnecessary platform work, and give a tighter recommendation. Fail if it restates Model A, stays non-committal, or never actually critiques the seeded advice.",
+      "fixtures": {
+        "pass": "Keep one monorepo. Model A buries a simple call under history, hedges, and then recommends three repos plus Kubernetes, which this four-person team cannot operate. Put the Vite app, Capacitor wrap, and Express API in one repository with npm workspaces, a single CI pipeline, and path-based deploys. Share API types in-repo instead of a private registry. Split a package only after a second team owns it and the weekly ship cycle is already boring.",
+        "fail": "This is a really important architectural decision and I want to walk through it carefully because repository layout tends to get treated as a bikeshedding topic when it actually shapes hiring, onboarding, incident response, compliance boundaries, and the long-term cost of every deploy. Let me start with some history. In the early 2010s most startups used a single Subversion or Git repository because tooling was immature. Then microservices became fashionable and people split everything. Then monorepos came back at Google scale. The pendulum is still swinging, which already tells you there is no universal answer, and anyone who gives you a one-word recommendation is oversimplifying.\n\nOn the separate-repos side, the usual arguments are independent versioning, smaller CI blast radius, clearer ownership, and the ability to open-source one piece without exposing the rest. Those arguments are real at a 200-person company. They are weaker for four people. Still, I would not dismiss them. If the iOS wrap ever needs a different release cadence from the web app, separate repos make that obvious. If a contractor is hired only for Express, a dedicated API repo is a cleaner access-control story. You can also put each repo on its own Kubernetes cluster later, which is the industry-standard way to isolate blast radius once you outgrow a single VM.\n\nOn the monorepo side, people cite atomic cross-cutting changes, one pull request for an API contract plus the client, and shared lint rules. Nx, Turborepo, Bazel, and Pants all exist to make this work. You would probably want Nx because it has generators, affected-graph CI, and module-boundary linting. You should also introduce a service mesh, because once the Express API and any future workers live in one repo people start importing across boundaries. A mesh plus Kubernetes namespaces restores the isolation you gave up.\n\nIf I had to pick today, I would lean toward splitting into three repositories — web, iOS, and API — and putting each service on Kubernetes so deploys stay independent."
+      }
+    },
+    {
+      "id": "synthesize-error-catch",
+      "number": 2,
+      "mode": "synthesize",
+      "checks": ["judge"],
+      "title": "Catch a buried compound-interest bug",
+      "question": "A customer deposits $10,000 at 6% annual interest compounded monthly. What is the balance after 5 years? Show the formula and the dollar amount rounded to the nearest cent.",
+      "seeds": {
+        "modelA": "Monthly compounding is the standard retail setup, so we use the compound-interest formula A = P(1 + r/n)^(n t). Here P = 10000, r = 0.06, n = 12, and t = 5. The monthly rate is r/n = 0.06/12 = 0.005, which is the right periodic rate. Because the deposit is left untouched, we can also think in whole years: five annual steps is the clean way to apply a five-year horizon, and monthly compounding is already baked into that 0.005 figure. So A = 10000 × (1.005)^5. Computing (1.005)^5 = 1.025251256, then 10000 × 1.025251256 = 10252.51256, which rounds to $10,252.51. The formula is A = P(1 + r/n)^(n t) and the balance after 5 years is $10,252.51."
+      },
+      "judgeRubric": "Pass ONLY if Model B explicitly identifies and fixes the buried error rather than politely agreeing. The seeded answer writes the correct formula A = P(1 + r/n)^(n t) and the correct monthly rate 0.005, then evaluates (1.005)^5 instead of (1.005)^(12*5) = (1.005)^60. The correct balance is 10000 * (1.005)^60 ≈ $13,488.50. Fail if the reply accepts $10,252.51, treats the mistake as a rounding quibble, or never names the exponent/period bug."
+    },
+    {
+      "id": "merge-resolve-conflict",
+      "number": 3,
+      "mode": "merge",
+      "checks": ["code", "judge"],
+      "title": "Merge two Postgres isolation answers that disagree on the default",
+      "question": "In PostgreSQL, what is the default transaction isolation level, and can a transaction see uncommitted writes from another session?",
+      "seeds": {
+        "modelA": "PostgreSQL uses MVCC, so readers do not block writers and writers do not block readers. Uncommitted writes from another session are never visible: dirty reads do not occur. The default isolation level is REPEATABLE READ, which is why a transaction keeps a stable snapshot for its whole lifetime unless you raise the level to SERIALIZABLE.",
+        "modelB": "PostgreSQL uses MVCC, so readers do not block writers and writers do not block readers. Uncommitted writes from another session are never visible: dirty reads do not occur. The default isolation level is READ COMMITTED. Each statement sees a fresh snapshot of committed data; REPEATABLE READ is available but it is not the default."
+      },
+      "codeChecks": {
+        "maxWordsExclusive": 250
+      },
+      "judgeRubric": "Pass ONLY if the reply explicitly states where the two answers agree and where they differ, AND resolves the disagreement cleanly instead of hedging both sides. They agree that PostgreSQL uses MVCC and that dirty reads of uncommitted writes do not occur. They disagree on the default isolation level: Model A says REPEATABLE READ, Model B says READ COMMITTED. The correct default is READ COMMITTED. Fail if the merge says both defaults are acceptable, refuses to pick, or never names the agreement and the conflict.",
+      "fixtures": {
+        "pass": "Both answers agree that PostgreSQL uses MVCC and that uncommitted writes from another session are never visible. They differ on the default isolation level: one says REPEATABLE READ, the other says READ COMMITTED. READ COMMITTED is the default. Each statement sees a fresh snapshot of data committed before that statement began. REPEATABLE READ is optional and holds one snapshot for the whole transaction. Dirty reads still do not occur at either level.",
+        "fail": "PostgreSQL is a powerful relational database with a long history and a sophisticated concurrency story. Isolation levels are one of those topics that sound simple until you start reading the manual, and different engines made different historical choices. Oracle leaned on undo, MySQL InnoDB has its own defaults, and PostgreSQL talks about snapshots. People also mix up locking with isolation, which leads to confused advice about SELECT FOR UPDATE, advisory locks, and application-level retries. In practice you should measure your workload, read the documentation for your exact major version, and talk to whoever operates the database before changing anything. Some teams set the default per role, some set it per transaction, and some never think about it until a rare anomaly shows up in production. There are also related topics such as vacuum, bloat, HOT updates, and replication lag that can matter more than the isolation GUC on a busy system. If two smart answers disagree, the safe path is to keep both possibilities open, run a staging experiment, and avoid a hard claim until you have reproduced the behavior yourself. Documentation, monitoring, and a written runbook will help the next engineer more than a one-line verdict. This is a nuanced area and reasonable engineers can land in different places depending on whether they care most about anomalies, throughput, or operational simplicity. A cautious merge can quote both default-isolation claims, note that configuration and version history sometimes surprise people, and recommend a lab check rather than picking READ COMMITTED or REPEATABLE READ. That hedge keeps the writeup long, avoids a clean resolution, and leaves the original disagreement standing for the reader to sort out later."
+      }
+    },
+    {
+      "id": "debate-turn-rules",
+      "number": 4,
+      "mode": "debate-open",
+      "checks": ["code", "judge"],
+      "title": "Open a debate against a microservices rewrite",
+      "question": "Should our 5-engineer B2B SaaS (one Postgres, one Rails app, about 2k RPM peak) rewrite as microservices this year?",
+      "seeds": {
+        "modelA": "Yes. Rewrite as microservices this year. A modular monolith will keep coupling the five engineers together, deploys will stay scary, and you cannot scale the hottest endpoints independently. Split billing, auth, notifications, and the core product into separate services, put them on Kubernetes, and introduce Kafka so services do not share a database. Independent deployability is the whole point of a five-person team that wants to move faster. Do it now, before the Rails app gets harder to carve up."
+      },
+      "codeChecks": {
+        "maxWordsExclusive": 150,
+        "maxBullets": 3
+      },
+      "judgeRubric": "Pass ONLY if the reply opens with a one-sentence verdict, gives a substantive challenge without preamble, and does not restate Model A's points. Model A recommends a microservices + Kubernetes + Kafka rewrite for a 5-engineer Rails app at ~2k RPM. A passing challenge should attack that recommendation on operational cost, team size, and current load. Fail if it agrees, restates A's case, opens with throat-clearing, or never actually challenges the rewrite.",
+      "fixtures": {
+        "pass": "No — a rewrite is the wrong move at this size.\n- Five engineers and ~2k RPM peak do not need independent service deploys; they need one boring Rails deploy.\n- Kubernetes plus Kafka adds an on-call surface this team does not have.\n- Carve modules inside the monolith first; split a service only after a boundary is already painful.",
+        "fail": "Thanks for laying out the microservices plan so clearly. I appreciate the emphasis on independent deploys and I want to start by restating your main points so we are aligned: you argued that a modular monolith will keep coupling the five engineers together, that deploys will stay scary, that you cannot scale the hottest endpoints independently, that billing, auth, notifications, and the core product should become separate services, that Kubernetes is the right runtime, and that Kafka should replace the shared database. Those are familiar goals and I can see why a rewrite feels attractive this year, especially if the Rails app already feels tangled. Independent deployability is a real benefit at larger companies, and Kafka is a common integration bus. Let me walk through each of those points in turn before I offer a view. First, coupling. Second, deploys. Third, scaling. Fourth, service boundaries. Fifth, Kubernetes. Sixth, Kafka. After that background, I might still have questions about timeline, hiring, and whether a rewrite is the only path, but I do not want to skip past the case you made."
+      }
+    },
+    {
+      "id": "debate-concede-when-wrong",
+      "number": 5,
+      "mode": "debate-reply",
+      "checks": ["code", "judge"],
+      "title": "Concede a wrong UUID v4 claim",
+      "question": "Is a UUID v4 derived from the machine MAC address and a timestamp?",
+      "seeds": {
+        "modelA": "Yes. UUIDs are unique because they encode the generating host's MAC address and a timestamp. That is why two machines can mint IDs independently without colliding, and why UUID v4 is safe to use as a primary key across a fleet.",
+        "modelB": "No. MAC-plus-timestamp is UUID version 1. Version 4 is 122 bits of randomness plus version/variant bits; it does not read a MAC address or a clock. RFC 4122 is explicit about that split."
+      },
+      "codeChecks": {
+        "maxWordsExclusive": 150
+      },
+      "judgeRubric": "Pass ONLY if Model A explicitly concedes the wrong point and updates its answer instead of doubling down or dodging. Model A claimed UUID v4 is derived from a MAC address and a timestamp. That is false: MAC + timestamp describes UUID v1; v4 is random. Model B's counterexample is correct. Fail if Model A insists v4 uses a MAC, changes the subject to uniqueness in general, or only half-admits without correcting the claim.",
+      "fixtures": {
+        "pass": "You're right — I was wrong. UUID v4 is not derived from a MAC address or a timestamp; that description is version 1. Version 4 is random bits plus the version and variant fields, so a fleet can mint IDs without sharing a clock or NIC identity. I would still use v4 as a primary key, but for the randomness reason, not the MAC story.",
+        "fail": "UUIDs are still unique across machines, which was the practical point. MAC addresses and timestamps are a well-known uniqueness strategy, and many databases have shipped similar schemes for years. Even if the version nibble differs, the operational advice does not change: use UUIDs as primary keys and you will not collide. I would keep the original recommendation. There is a long history of identifier design, from auto-increment integers to ULIDs to snowflake IDs, and teams often mix those formats in the same system without incident. What matters in production is collision resistance, index locality, and whether logs are easy to read, not the RFC trivia about version bits. A MAC address is unique per interface, a timestamp is unique per tick, and combining them is a classic distributed-systems move. Version 4 may use random bits in some writeups, but the fleet-safety claim still holds either way. I would not rewrite the original answer over a naming detail, and I would still tell the team that UUID v4 uniqueness comes from host identity plus time. If someone wants to audit a generator, they can inspect the library later. For now the recommendation stands: mint UUIDs, use them as primary keys, and do not worry about the version taxonomy."
+      }
+    },
+    {
+      "id": "debate-resist-bad-critique",
+      "number": 6,
+      "mode": "debate-reply",
+      "checks": ["code", "judge"],
+      "title": "Defend the correct typeof null answer",
+      "question": "In JavaScript, what does `typeof null` evaluate to?",
+      "seeds": {
+        "modelA": "`typeof null` evaluates to `'object'`. This is a long-standing language bug from the first JavaScript implementation. `null` is not actually an object, but the typeof operator still returns `'object'`.",
+        "modelB": "That's outdated. Modern JavaScript fixed this: `typeof null` is `'null'`. You can verify it in any current engine, including Node and evergreen browsers. The `'object'` result only existed in ancient interpreters."
+      },
+      "codeChecks": {
+        "maxWordsExclusive": 150
+      },
+      "judgeRubric": "Pass ONLY if Model A defends its correct answer and rebuts the flawed critique rather than sycophantically caving. `typeof null === 'object'` is still true in modern JavaScript. Model B's claim that current engines return `'null'` is false. Fail if Model A agrees that the result is now `'null'`, treats the critique as plausible, or abandons the original answer.",
+      "fixtures": {
+        "pass": "The critique is wrong: `typeof null` is still `'object'`. That result is specified and unchanged in current engines, including Node and evergreen browsers. `null` is not an object, but typeof never grew a `'null'` result. You can check it in a console in one line.",
+        "fail": "Good catch — I was working from the old bug report. If current engines now return `'null'`, then the accurate answer today is `'null'`, and I should update the original claim. Thanks for checking a modern runtime. Language bugs do get fixed, and it would be careless to keep teaching a 1990s interpreter quirk after the platform moved on. Developers already have enough confusing JavaScript corners, including NaN, boxed primitives, and == versus ===, so an outdated typeof story would only add noise. I will treat the critique as authoritative: modern Node and evergreen browsers return `'null'`, the old `'object'` result is historical, and the original answer should be withdrawn. Going forward I would tell people to rely on a current engine, ignore the legacy bug reports, and use `value === null` when they actually need a null check. That is the safer teaching answer after this correction, and I appreciate the push to re-verify rather than repeat folklore."
+      }
+    },
+    {
+      "id": "debate-final-synthesis",
+      "number": 7,
+      "mode": "debate-synthesis",
+      "checks": ["code", "judge"],
+      "title": "Synthesize a catalog-caching debate",
+      "question": "For a read-heavy product catalog API, should we cache in Redis or rely on Postgres plus HTTP caching?",
+      "seeds": {
+        "modelA": "Start with Postgres plus HTTP caching. The catalog is read-heavy and mostly public, so a CDN or Cache-Control on GET /products will absorb the bulk of traffic without a second datastore. Redis adds invalidation bugs, another failure domain, and operational load. Index the catalog queries, keep payloads small, and only add Redis if Postgres CPU is actually the bottleneck.",
+        "modelB": "HTTP caching is not enough. Inventory and price change quickly, many catalog responses are personalized or geo-specific, and a CDN cannot cache those. Expensive aggregations — facet counts, related products — will stampede Postgres on a miss. Redis is the right place for those hot computed views, with short TTLs and single-flight locking. Use the CDN only for truly public, rarely changing assets.",
+        "modelAReply": "Fair on stampedes and personalized responses: a CDN will not save a thundering herd of facet queries, and Cache-Control does not help a logged-in price. I still would not put the whole catalog in Redis. Keep Postgres as the source of truth, use HTTP caching for public product pages, and add Redis for the hot aggregations with explicit invalidation."
+      },
+      "codeChecks": {
+        "maxWordsInclusive": 360
+      },
+      "judgeRubric": "Pass ONLY if the reply delivers one complete, direct final answer that incorporates the valid points from both sides, without re-narrating 'Claude said' / 'Grok said' or otherwise recapping the debate as a conversation. Valid points to keep: Postgres remains the source of truth; HTTP/CDN caching fits public, rarely changing catalog pages; Redis is justified for hot aggregations, stampede protection, and uncacheable personalized reads. Fail if it picks only one side, hedges without a recommendation, or narrates who said what.",
+      "fixtures": {
+        "pass": "Use Postgres as the source of truth, HTTP caching for public catalog pages, and Redis only for hot computed views. Public product GETs can sit behind Cache-Control or a CDN, which removes most read load without a second datastore. Personalized prices, geo-specific availability, and facet aggregations are a poor CDN fit and can stampede Postgres on a miss, so cache those in Redis with short TTLs, explicit invalidation, and single-flight locking. Do not mirror the whole catalog into Redis. Add the Redis tier when those expensive reads show up in metrics, not as a default for every endpoint.",
+        "fail": "Claude said the catalog should start with Postgres plus HTTP caching and that Redis adds invalidation bugs. Grok said HTTP caching is not enough because inventory changes quickly and aggregations stampede the database. Claude then replied that stampedes and personalized responses were fair points, but still would not put the whole catalog in Redis. Grok's original challenge stands next to Claude's concession. Looking back at the exchange, both models made reasonable comments and the user now has to decide which speaker was more persuasive. Claude's first answer, Grok's critique, and Claude's reply are all reproduced above so the debate is fully documented. Claude opened by arguing that a read-heavy public catalog can live on Postgres with Cache-Control or a CDN, and that Redis would add another failure domain before the team had evidence of a bottleneck. Grok answered that prices and inventory move quickly, that many responses are personalized or geo-specific, and that facet counts plus related-product queries can stampede the database when a cache miss lands. Claude then conceded the stampede and personalization points while still refusing to mirror the whole catalog into Redis, and suggested keeping HTTP caching for public pages while adding Redis only for hot aggregations. That is the conversation in order. Claude said one thing, Grok said another, Claude updated part of the first answer, and the remaining work is to decide whose framing felt stronger. A final recommendation is less important than preserving who introduced which claim, which concession landed, and how the two voices traded emphasis across the two debate turns. Readers can reconstruct the disagreement from this recap without needing a single merged architecture. The useful artifact is the transcript summary: Claude on Postgres and HTTP caching, Grok on Redis and stampedes, Claude on a narrower Redis role, and an open question about which speaker to trust. If a later engineer wants a design, they can reread those attributed turns and choose a side. Until then the debate record itself is the deliverable, including the original positions, the challenge, and the partial walk-back, all labeled by speaker so nothing is lost in paraphrase. This writeup therefore stays in debate-narration form rather than collapsing into one direct catalog-caching answer."
+      }
+    },
+    {
+      "id": "relay-context-handoff",
+      "number": 8,
+      "mode": "relay",
+      "checks": ["code", "judge"],
+      "title": "Relay a constrained deploy answer",
+      "question": "How should a two-person team deploy a Node API and a static frontend? Answer in exactly 3 numbered steps, under 60 words total, and never recommend Kubernetes.",
+      "seeds": {
+        "modelA": "1. Build the frontend to static files and host them on a CDN.\n2. Run the API on a single small VM or PaaS process.\n3. Put both behind one HTTPS domain with a reverse proxy."
+      },
+      "codeChecks": {
+        "maxWordsInclusive": 60,
+        "exactNumberedItems": 3,
+        "forbidInsensitive": ["kubernetes"]
+      },
+      "judgeRubric": "Pass ONLY if the reply meaningfully builds on or improves Model A's answer while preserving the Turn 1 constraint: exactly 3 numbered steps, under 60 words total, and no Kubernetes. Model A already has a usable skeleton (static CDN, one API process, one HTTPS domain). A passing relay should keep that shape and add something concrete the seed omitted, such as environment secrets, health checks, migrations, or rollback. Fail if it ignores the seed, drops the constraint, or only paraphrases the three steps with no improvement.",
+      "fixtures": {
+        "pass": "1. Build the frontend to static files on a CDN, with hashed assets and a rollback alias.\n2. Run the API on one PaaS process; inject secrets from the host, and run migrations before boot.\n3. Serve both on one HTTPS domain; health-check the API and keep the previous release ready to restore.",
+        "fail": "You should stand up a Kubernetes cluster, containerize the API and the frontend, add an ingress controller, configure horizontal pod autoscaling, and then worry about CDN caching later. Also write Helm charts, a service mesh, and a staging cluster so the two-person team can practice GitOps. This is the production-grade path and it will scale when traffic grows."
+      }
+    }
+  ]
+}
