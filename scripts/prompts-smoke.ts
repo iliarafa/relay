@@ -13,6 +13,7 @@ import {
   firstParagraph,
   firstSentence,
   isDebatePrompt,
+  isHandoffPrompt,
   isDebateTurn,
   lastSpokenBody,
   shouldCollapseDebateTurn,
@@ -122,6 +123,24 @@ eq('synthesis reply is not a debate turn', isDebateTurn(thread, 7), false)
 eq('debate prompt detected', isDebatePrompt(thread[2]), true)
 eq('synthesis prompt detected', isDebatePrompt(thread[6]), true)
 eq('plain user message is not a debate prompt', isDebatePrompt(thread[0]), false)
+eq('debate prompt is a handoff prompt', isHandoffPrompt(thread[2]), true)
+eq('synthesis prompt is a handoff prompt', isHandoffPrompt(thread[6]), true)
+eq('plain user message is not a handoff prompt', isHandoffPrompt(thread[0]), false)
+eq(
+  'relay origin is a handoff prompt',
+  isHandoffPrompt(msg({ role: 'user', origin: { kind: 'relay', from: 'claude' } })),
+  true,
+)
+eq(
+  'synthesize origin is a handoff prompt',
+  isHandoffPrompt(msg({ role: 'user', origin: { kind: 'synthesize', from: 'grok' } })),
+  true,
+)
+eq(
+  'merge origin is a handoff prompt',
+  isHandoffPrompt(msg({ role: 'user', origin: { kind: 'merge', from: 'claude' } })),
+  true,
+)
 eq('folds when a later reply has text', shouldCollapseDebateTurn(thread, 3), true)
 eq('streaming placeholder at end never folds', shouldCollapseDebateTurn(thread.slice(0, 6), 5), false)
 eq(
