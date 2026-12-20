@@ -1,6 +1,6 @@
 import type { ThreadMessage } from '@/lib/storage/db'
 import { textOf } from '@/lib/messageText'
-import { mergePrompt, synthesizePrompt, debateOpenPrompt } from '@/lib/prompts'
+import { mergePrompt, relayPrompt, synthesizePrompt, debateOpenPrompt } from '@/lib/prompts'
 import { toProviderMessages } from '@/state/thread'
 import type { ProviderMessage } from '@/lib/providers'
 
@@ -87,7 +87,8 @@ eq('plain thread starts with user', plainOut[0]?.role, 'user')
 eq('plain thread assistant stays assistant for Claude', plainOut[1]?.role, 'assistant')
 eq('plain thread roles alternate', rolesAlternate(plainOut), true)
 
-// --- relay: skip the source assistant body; the relay user turn already carries it
+// --- relay: skip the source assistant body; relayPrompt already embeds it
+const relayText = relayPrompt('claude', claudeBody)
 const relayThread: ThreadMessage[] = [
   msg({ role: 'user', content: [{ type: 'text', text: question }] }),
   msg({
@@ -98,7 +99,7 @@ const relayThread: ThreadMessage[] = [
   msg({
     role: 'user',
     origin: { kind: 'relay', from: 'claude' },
-    content: [{ type: 'text', text: claudeBody }],
+    content: [{ type: 'text', text: relayText }],
   }),
 ]
 const relayOut = toProviderMessages(relayThread, 'grok')
@@ -109,6 +110,7 @@ eq(
   countOccurrences(joined(relayOut), claudeBody),
   1,
 )
+has('relay prompt is still sent', joined(relayOut), 'do not repeat it verbatim')
 lacks('relay does not wrap the skipped turn as attributed context', joined(relayOut), '[Claude said:]')
 
 // --- synthesize: skip the source assistant body; synthesizePrompt already embeds it
@@ -150,7 +152,7 @@ const mergeThread: ThreadMessage[] = [
   msg({
     role: 'user',
     origin: { kind: 'relay', from: 'claude' },
-    content: [{ type: 'text', text: claudeBody }],
+    content: [{ type: 'text', text: relayPrompt('claude', claudeBody) }],
   }),
   msg({
     role: 'assistant',

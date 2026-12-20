@@ -10,13 +10,17 @@ export const DEBATE_TURN_RULES =
   "Keep it under 150 words. Open with a one-sentence verdict, then at most three short bullets. No preamble, and don't restate the other side's points."
 
 export const SYNTHESIZE_RULES =
-  'Keep it under 200 words. Open with a one-sentence verdict, then give the improved answer.'
+  'Aim for 130–160 words (strictly under 200). Open with a one-sentence verdict, then give the improved answer.'
 
 export const MERGE_RULES =
   'Keep it under 250 words. Open with one sentence on where the two answers agree and where they differ. Then give the single best answer: keep the strongest points from each, resolve the disagreements explicitly, and drop what does not hold up.'
 
 export const DEBATE_SYNTHESIS_RULES =
   'Be complete but tight — roughly 300 words unless the question genuinely needs more.'
+
+export function relayPrompt(from: ProviderId, body: string): string {
+  return `Here is what ${providerLabel(from)} just answered. Respond with your own take: add what's missing, fix anything weak, and do not repeat it verbatim while still honoring the user's original constraints.\n\n${body}`
+}
 
 export function synthesizePrompt(from: ProviderId, body: string): string {
   return `Here is what ${providerLabel(from)} said. Critique and synthesize. ${SYNTHESIZE_RULES}\n\n${body}`

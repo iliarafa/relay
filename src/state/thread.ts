@@ -16,6 +16,7 @@ import {
   debateReplyPrompt,
   debateSynthesisPrompt,
   mergePrompt,
+  relayPrompt,
   synthesizePrompt,
 } from '@/lib/prompts'
 
@@ -348,7 +349,7 @@ export const useThread = create<ThreadState>((set, get) => {
       const userMsg: ThreadMessage = {
         id: newId(),
         role: 'user',
-        content: [{ type: 'text', text: body }],
+        content: [{ type: 'text', text: relayPrompt(source.provider, body) }],
         origin: { kind: 'relay', from: source.provider },
         createdAt: now,
       }
