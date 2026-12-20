@@ -67,8 +67,8 @@ db.version(1).stores({
 
 export const SETTINGS_DEFAULTS: SettingsRow = {
   id: 1,
-  claudeModel: 'claude-fable-5',
-  grokModel: 'grok-4.6',
+  claudeModel: 'claude-fable-5-2',
+  grokModel: 'grok-4.7',
   systemPrompt: '',
   thinkingOn: true,
   debateRounds: 3,
@@ -82,14 +82,19 @@ export async function loadSettings(): Promise<SettingsRow> {
   const row = await db.settings.get(1)
   if (!row) return SETTINGS_DEFAULTS
   const merged = { ...SETTINGS_DEFAULTS, ...row, id: 1 as const }
-  // Stored copy of the old shipped default — map forward so existing installs
+  // Stored copies of old shipped defaults — map forward so existing installs
   // stop targeting a model whose request shape we no longer send. Custom
   // model strings are untouched. Read-time only; next Save persists it.
-  if (merged.claudeModel === 'claude-opus-4-7') {
-    merged.claudeModel = 'claude-opus-5'
+  if (merged.claudeModel === 'claude-fable-5') {
+    merged.claudeModel = 'claude-fable-5-2'
+  } else if (
+    merged.claudeModel === 'claude-opus-5' ||
+    merged.claudeModel === 'claude-opus-4-7'
+  ) {
+    merged.claudeModel = 'claude-opus-5-5'
   }
-  if (merged.grokModel === 'grok-4-latest') {
-    merged.grokModel = 'grok-4.6'
+  if (merged.grokModel === 'grok-4.6' || merged.grokModel === 'grok-4-latest') {
+    merged.grokModel = 'grok-4.7'
   }
   return merged
 }

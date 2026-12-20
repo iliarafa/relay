@@ -432,7 +432,7 @@ ai4me/
 │   │   │   └── keys.ts        ← swappable secret store
 │   │   ├── markdown.tsx       ← react-markdown + remark-gfm wrapper
 │   │   ├── messageText.ts     ← textOf(message) helper, shared
-│   │   ├── models.ts          ← curated model IDs + labels (Fable / Opus / Grok 4.6)
+│   │   ├── models.ts          ← curated model IDs + labels (Fable / Opus / Grok 4.7)
 │   │   ├── prompts.ts         ← cross-model prompt builders + reply-length system prompt
 │   │   ├── sse.ts             ← parseSSEStream() async generator
 │   │   ├── theme.ts           ← applyTheme() / watchSystemTheme()

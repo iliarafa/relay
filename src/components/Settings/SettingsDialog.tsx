@@ -28,7 +28,7 @@ import { applyFontScale } from '@/lib/theme'
 import {
   CLAUDE_FABLE_ID,
   CLAUDE_MODELS,
-  GROK_46_ID,
+  GROK_47_ID,
   GROK_MODELS,
 } from '@/lib/models'
 import type { ReplyLength, Theme } from '@/lib/storage/db'
@@ -85,7 +85,7 @@ export function SettingsDialog({ open, onOpenChange }: Props) {
         settings.setApiKey('xai', xaiKey),
         settings.updateSettings({
           claudeModel: claudeModel.trim() || CLAUDE_FABLE_ID,
-          grokModel: grokModel.trim() || GROK_46_ID,
+          grokModel: grokModel.trim() || GROK_47_ID,
           systemPrompt,
           thinkingOn,
           debateRounds:

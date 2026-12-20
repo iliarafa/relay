@@ -269,7 +269,7 @@ export function PromptBar() {
               <SelectContent>
                 <SelectItem value="fable">Fable</SelectItem>
                 <SelectItem value="opus">Opus</SelectItem>
-                <SelectItem value="grok">Grok 4.6</SelectItem>
+                <SelectItem value="grok">Grok 4.7</SelectItem>
               </SelectContent>
             </Select>
           </div>
